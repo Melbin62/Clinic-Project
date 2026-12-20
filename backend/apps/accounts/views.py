@@ -1,5 +1,8 @@
 from django.shortcuts import render
 
+from django.conf import settings
+from rest_framework_simplejwt.exceptions import InvalidToken
+
 # Create your views here.
 from rest_framework import status
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -25,27 +28,72 @@ from .serializers import (AuditLogSerializer, ClinicSettingSerializer,
 
 User = get_user_model()
 
+def set_auth_cookies(response, access=None, refresh=None):
+    common = {
+        "httponly": True,
+        "secure": settings.AUTH_COOKIE_SECURE,
+        "samesite": settings.AUTH_COOKIE_SAMESITE,
+    }
+    if access:
+        response.set_cookie(
+            settings.AUTH_COOKIE_ACCESS, access, path="/",
+            max_age=int(settings.SIMPLE_JWT["ACCESS_TOKEN_LIFETIME"].total_seconds()), **common,
+        )
+    if refresh:
+        response.set_cookie(
+            settings.AUTH_COOKIE_REFRESH, refresh, path="/api/auth/",
+            max_age=int(settings.SIMPLE_JWT["REFRESH_TOKEN_LIFETIME"].total_seconds()), **common,
+        )
 
 class LoginView(TokenObtainPairView):
     permission_classes = [AllowAny]
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "login"  # 5 attempts per minute
 
+    def post(self, request, *args, **kwargs):
+        response = super().post(request, *args, **kwargs)
+        if response.status_code == 200:
+            access = response.data.pop("access")
+            refresh = response.data.pop("refresh")
+            set_auth_cookies(response, access, refresh)
+            response.data = {"detail": "Logged in."}
+        return response
+
 
 class RefreshView(TokenRefreshView):
     permission_classes = [AllowAny]
 
+    def post(self, request, *args, **kwargs):
+        raw = request.COOKIES.get(settings.AUTH_COOKIE_REFRESH)
+        if not raw:
+            return Response({"detail": "No refresh token."}, status=status.HTTP_401_UNAUTHORIZED)
+        serializer = self.get_serializer(data={"refresh": raw})
+        try:
+            serializer.is_valid(raise_exception=True)
+        except TokenError as e:
+            raise InvalidToken(e.args[0])
+        data = serializer.validated_data
+        response = Response({"detail": "Refreshed."})
+        set_auth_cookies(response, data["access"], data.get("refresh"))
+        return response
+
 
 class LogoutView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def post(self, request):
-        try:
-            RefreshToken(request.data.get("refresh")).blacklist()
-        except TokenError:
-            return Response({"detail": "Invalid token."}, status=status.HTTP_400_BAD_REQUEST)
-        return Response(status=status.HTTP_204_NO_CONTENT)
-
+        raw = request.COOKIES.get(settings.AUTH_COOKIE_REFRESH)
+        if raw:
+            try:
+                RefreshToken(raw).blacklist()
+            except TokenError:
+                pass
+        response = Response(status=status.HTTP_204_NO_CONTENT)
+        samesite = settings.AUTH_COOKIE_SAMESITE
+        response.delete_cookie(settings.AUTH_COOKIE_ACCESS, path="/", samesite=samesite)
+        response.delete_cookie(settings.AUTH_COOKIE_REFRESH, path="/api/auth/", samesite=samesite)
+        return response
 
 class MeView(APIView):
     permission_classes = [IsAuthenticated]

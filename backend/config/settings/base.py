@@ -64,10 +64,9 @@ INSTALLED_APPS = [
 
 
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": (
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
-    ),
+    "DEFAULT_AUTHENTICATION_CLASSES": ("core.authentication.CookieJWTAuthentication",),
     "DEFAULT_PERMISSION_CLASSES": ("core.permissions.DjangoPermissionRequired",),
+    
     "DEFAULT_THROTTLE_RATES": {"login": "5/min"},
     
     "DEFAULT_PAGINATION_CLASS": "core.pagination.StandardPagination",
@@ -178,3 +177,9 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+
+AUTH_COOKIE_ACCESS = "access_token"
+AUTH_COOKIE_REFRESH = "refresh_token"
+AUTH_COOKIE_SAMESITE = "Lax"
+AUTH_COOKIE_SECURE = False  # True in prod.py
