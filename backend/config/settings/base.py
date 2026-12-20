@@ -69,6 +69,9 @@ REST_FRAMEWORK = {
     ),
     "DEFAULT_PERMISSION_CLASSES": ("core.permissions.DjangoPermissionRequired",),
     "DEFAULT_THROTTLE_RATES": {"login": "5/min"},
+    
+    "DEFAULT_PAGINATION_CLASS": "core.pagination.StandardPagination",
+    "EXCEPTION_HANDLER": "core.exceptions.custom_exception_handler",
 }
 
 SIMPLE_JWT = {
