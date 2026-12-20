@@ -1,0 +1,36 @@
+ROLES = ["admin", "doctor", "receptionist", "nurse", "pharmacy", "billing", "patient"]
+
+# Format: "app_label.codename". Missing ones are skipped until their model exists.
+ROLE_PERMISSIONS = {
+    "admin": [
+        "accounts.view_user", "accounts.add_user", "accounts.change_user",
+        "accounts.view_auditlog", "accounts.manage_settings",
+        "patients.view_patient",
+        "appointments.confirm_appointment", "appointments.mark_no_show",
+        "clinical.view_consultation",
+        "pharmacy.manage_stock",
+        "billing.approve_refund", "billing.cancel_bill",
+        "reports.view_report",
+    ],
+    "doctor": [
+        "patients.view_patient",
+        "clinical.write_consultation", "clinical.write_prescription",
+        "clinical.view_consultation",
+    ],
+    "receptionist": [
+        "patients.view_patient", "patients.add_patient", "patients.change_patient",
+        "appointments.confirm_appointment", "appointments.checkin_appointment",
+        "appointments.mark_no_show",
+    ],
+    "nurse": [
+        "patients.view_patient",
+        "clinical.add_vitals", "clinical.change_vitals",
+    ],
+    "pharmacy": [
+        "pharmacy.dispense_prescription", "pharmacy.manage_stock",
+    ],
+    "billing": [
+        "billing.record_payment", "billing.cancel_bill",
+    ],
+    "patient": [],  # patients get object-level access only ("own" records)
+}
