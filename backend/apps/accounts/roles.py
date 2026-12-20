@@ -11,6 +11,7 @@ ROLE_PERMISSIONS = {
         "pharmacy.manage_stock",
         "billing.approve_refund", "billing.cancel_bill",
         "reports.view_report",
+        "auth.view_group", "auth.change_group",
     ],
     "doctor": [
         "patients.view_patient",
