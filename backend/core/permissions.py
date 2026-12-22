@@ -1,4 +1,6 @@
 from rest_framework.permissions import BasePermission
+from rest_framework.permissions import SAFE_METHODS
+
 
 
 class DjangoPermissionRequired(BasePermission):
@@ -22,3 +24,14 @@ class DjangoPermissionRequired(BasePermission):
 
         perms = [required] if isinstance(required, str) else required
         return all(user.has_perm(p) for p in perms)
+    
+    
+
+
+class ReadAuthenticatedWritePermission(DjangoPermissionRequired):
+    """Any logged-in user can read. Writes need `required_permission`."""
+
+    def has_permission(self, request, view):
+        if request.method in SAFE_METHODS:
+            return bool(request.user and request.user.is_authenticated)
+        return super().has_permission(request, view)

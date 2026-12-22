@@ -44,3 +44,21 @@ def set_role_permissions(group, codenames):
         perms.append(perm)
     group.permissions.set(perms)
     return group
+
+def find_conflicts(email=None, phone=None, exclude_id=None):
+    """Return field errors if the email or phone is already used."""
+    others = User.objects.exclude(pk=exclude_id)
+    errors = {}
+    if email and others.filter(email__iexact=email).exists():
+        errors["email"] = ["A user with this email already exists."]
+    if phone and others.filter(phone=phone).exists():
+        errors["phone"] = ["A user with this phone already exists."]
+    return errors
+
+
+def update_profile(user, **fields):
+    for key in ("email", "phone", "full_name"):
+        if key in fields:
+            setattr(user, key, fields[key])
+    user.save()
+    return user

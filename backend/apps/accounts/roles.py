@@ -12,6 +12,9 @@ ROLE_PERMISSIONS = {
         "billing.approve_refund", "billing.cancel_bill",
         "reports.view_report",
         "auth.view_group", "auth.change_group",
+        "patients.add_patient", "patients.change_patient",
+        "doctors.add_department", "doctors.change_department",
+        "doctors.add_doctor", "doctors.change_doctor",
     ],
     "doctor": [
         "patients.view_patient",
@@ -32,6 +35,7 @@ ROLE_PERMISSIONS = {
     ],
     "billing": [
         "billing.record_payment", "billing.cancel_bill",
+        "patients.view_patient",
     ],
     "patient": [],  # patients get object-level access only ("own" records)
 }
