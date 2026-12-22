@@ -4,8 +4,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAppSelector } from "@/store";
 import { logout } from "@/lib/auth";
 import { ROLE_HOME } from "@/lib/permissions";
+import Link from "next/link";
 
-export default function PortalGuard({ children }: { children: React.ReactNode }) {
+
+export type MenuItem = { label: string; href: string };
+
+export default function PortalGuard({ children, menu = [] }: { children: React.ReactNode; menu?: MenuItem[] }) {
   const router = useRouter();
   const pathname = usePathname();
   const { status, role, user } = useAppSelector((s) => s.auth);
@@ -26,10 +30,27 @@ export default function PortalGuard({ children }: { children: React.ReactNode })
   }
 
   return (
-    <div>
-      <header className="flex items-center justify-between border-b p-4">
-        <span className="font-semibold capitalize">{role} portal</span>
-        <span className="flex items-center gap-4">
+    <div className="flex min-h-screen">
+      {menu.length > 0 && (
+        <nav className="w-56 shrink-0 border-r p-4">
+          <p className="mb-4 font-semibold capitalize">{role} portal</p>
+          <ul className="space-y-1">
+            {menu.map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  className={`block rounded px-3 py-2 ${pathname === item.href ? "bg-blue-600 text-white" : "hover:bg-white/10"
+                    }`}
+                >
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+      <div className="flex-1">
+        <header className="flex items-center justify-end gap-4 border-b p-4">
           {user?.full_name}
           <button
             className="rounded border px-3 py-1"
@@ -40,9 +61,9 @@ export default function PortalGuard({ children }: { children: React.ReactNode })
           >
             Logout
           </button>
-        </span>
-      </header>
-      <main className="p-4">{children}</main>
+        </header>
+        <main className="p-6">{children}</main>
+      </div>
     </div>
   );
 }

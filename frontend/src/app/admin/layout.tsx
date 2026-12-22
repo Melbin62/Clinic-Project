@@ -1,5 +1,11 @@
 import PortalGuard from "@/components/layout/PortalGuard";
 
-export default function PortalLayout({ children }: { children: React.ReactNode }) {
-  return <PortalGuard>{children}</PortalGuard>;
+const MENU = [
+  { label: "Dashboard", href: "/admin" },
+  { label: "Staff", href: "/admin/staff" },
+  { label: "Roles", href: "/admin/roles" },
+];
+
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  return <PortalGuard menu={MENU}>{children}</PortalGuard>;
 }
