@@ -3,7 +3,7 @@ from rest_framework import serializers
 from apps.accounts import services as accounts
 
 from . import services
-from .models import Department, Doctor
+from .models import Department, Doctor, DoctorSchedule, DoctorLeave
 
 
 class DepartmentSerializer(serializers.ModelSerializer):
@@ -44,3 +44,48 @@ class DoctorSerializer(serializers.ModelSerializer):
         user_data = validated_data.pop("user", None)
         validated_data.pop("password", None)
         return services.update_doctor(instance, user_data, **validated_data)
+    
+class ScheduleSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = DoctorSchedule
+        fields = ["id", "weekday", "start_time", "end_time", "break_start", "break_end"]
+
+    def validate_weekday(self, value):
+        if not 0 <= value <= 6:
+            raise serializers.ValidationError("Weekday must be 0 (Monday) to 6 (Sunday).")
+        return value
+
+    def validate(self, attrs):
+        def get(key):
+            return attrs.get(key, getattr(self.instance, key, None))
+
+        start, end = get("start_time"), get("end_time")
+        b_start, b_end = get("break_start"), get("break_end")
+        errors = {}
+        if start and end and end <= start:
+            errors["end_time"] = ["End time must be after start time."]
+        if (b_start is None) != (b_end is None):
+            errors["break_start"] = ["Give both break_start and break_end, or neither."]
+        elif b_start and not (start <= b_start < b_end <= end):
+            errors["break_start"] = ["The break must be inside working hours."]
+
+        doctor = self.context.get("doctor") or self.instance.doctor
+        clash = DoctorSchedule.objects.filter(doctor=doctor, weekday=get("weekday"))
+        if self.instance:
+            clash = clash.exclude(pk=self.instance.pk)
+        if clash.exists():
+            errors["weekday"] = ["This doctor already has a schedule for that weekday."]
+        if errors:
+            raise serializers.ValidationError(errors)
+        return attrs
+
+
+class LeaveSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = DoctorLeave
+        fields = ["id", "start_date", "end_date", "reason"]
+
+    def validate(self, attrs):
+        if attrs["end_date"] < attrs["start_date"]:
+            raise serializers.ValidationError({"end_date": ["End date cannot be before start date."]})
+        return attrs
