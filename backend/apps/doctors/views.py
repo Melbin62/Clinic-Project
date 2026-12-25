@@ -119,10 +119,11 @@ class LeaveListCreateView(generics.ListCreateAPIView):
         doctor = self.get_doctor()
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        leave, blocked, clashes = services.add_leave(doctor, **serializer.validated_data)
+        leave, blocked, clashes, appointments = services.add_leave(doctor, **serializer.validated_data)
         log_action(request, "create", "doctor_leave", leave.id)
         return Response(
-            {"leave": LeaveSerializer(leave).data, "blocked_slots": blocked, "clashing_slots": clashes},
+            {"leave": LeaveSerializer(leave).data, "blocked_slots": blocked,
+             "clashing_slots": clashes, "clashing_appointments": appointments},
             status=201,
         )
 

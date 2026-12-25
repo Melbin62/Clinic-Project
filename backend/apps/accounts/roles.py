@@ -19,6 +19,7 @@ ROLE_PERMISSIONS = {
         "doctors.change_doctorschedule", "doctors.delete_doctorschedule",
         "doctors.view_doctorleave", "doctors.add_doctorleave", "doctors.delete_doctorleave",
         "appointments.add_appointmentslot", "appointments.change_appointmentslot",
+        "appointments.view_appointment", "appointments.add_appointment", "appointments.change_appointment",
     ],
     "doctor": [
         "patients.view_patient",
@@ -28,15 +29,18 @@ ROLE_PERMISSIONS = {
         "doctors.change_doctorschedule", "doctors.delete_doctorschedule",
         "doctors.view_doctorleave", "doctors.add_doctorleave", "doctors.delete_doctorleave",
         "appointments.add_appointmentslot", "appointments.change_appointmentslot",
+        "appointments.view_appointment", "appointments.start_consultation", "appointments.complete_appointment",
     ],
     "receptionist": [
         "patients.view_patient", "patients.add_patient", "patients.change_patient",
         "appointments.confirm_appointment", "appointments.checkin_appointment",
         "appointments.mark_no_show",
+        "appointments.view_appointment", "appointments.add_appointment", "appointments.change_appointment",
     ],
     "nurse": [
         "patients.view_patient",
         "clinical.add_vitals", "clinical.change_vitals",
+        "appointments.view_appointment",
     ],
     "pharmacy": [
         "pharmacy.dispense_prescription", "pharmacy.manage_stock",
@@ -44,6 +48,7 @@ ROLE_PERMISSIONS = {
     "billing": [
         "billing.record_payment", "billing.cancel_bill",
         "patients.view_patient",
+        "appointments.view_appointment",
     ],
     "patient": [],  # patients get object-level access only ("own" records)
 }

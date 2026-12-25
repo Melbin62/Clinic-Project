@@ -55,8 +55,8 @@ def add_leave(doctor, start_date, end_date, reason=""):
         doctor=doctor, start_date=start_date, end_date=end_date, reason=reason)
     blocked = slot_services.block_free_slots(doctor.id, start_date, end_date)
     clashes = slot_services.booked_slots(doctor.id, start_date, end_date)
-    return leave, blocked, clashes
-
+    appointments = slot_services.clashing_appointments(doctor.id, start_date, end_date)
+    return leave, blocked, clashes, appointments
 
 @transaction.atomic
 def remove_leave(leave):
@@ -65,3 +65,15 @@ def remove_leave(leave):
     others = list(DoctorLeave.objects.filter(doctor_id=doctor_id, end_date__gte=start, start_date__lte=end)
                   .values_list("start_date", "end_date"))
     return slot_services.unblock_slots(doctor_id, start, end, keep_ranges=others)
+
+def doctor_id_for_user(user):
+    return Doctor.objects.filter(user=user).values_list("id", flat=True).first()
+
+
+def doctor_is_bookable(doctor_id):
+    return Doctor.objects.filter(pk=doctor_id, is_available=True, user__is_active=True).exists()
+
+
+def is_on_leave(doctor_id, day):
+    return DoctorLeave.objects.filter(
+        doctor_id=doctor_id, start_date__lte=day, end_date__gte=day).exists()

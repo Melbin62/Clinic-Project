@@ -1,10 +1,13 @@
 from datetime import datetime, timedelta
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
+from django.db.models import Max
+from django.utils import timezone
+from rest_framework.exceptions import ValidationError
 
 from core.exceptions import Conflict
 
-from .models import AppointmentSlot
+from .models import Appointment, AppointmentSlot
 
 
 def generate_slots(doctor_id, slot_minutes, schedules, date_from, date_to, leaves):
@@ -69,3 +72,174 @@ def block_slot(slot_id):
     slot.status = "blocked"
     slot.save(update_fields=["status", "updated_at"])
     return slot
+
+def clashing_appointments(doctor_id, start, end):
+    return list(
+        Appointment.objects.filter(
+            doctor_id=doctor_id, appointment_date__range=(start, end),
+            status__in=["booked", "confirmed", "checked_in"],
+        ).values("id", "appointment_date", "status", "slot__start_time",
+                 "patient__first_name", "patient__last_name")
+    )
+
+
+# ---- helpers (other apps are imported inside functions to avoid circular imports) ----
+
+def _check_bookable(slot):
+    from apps.doctors import services as doctors
+
+    if slot is None:
+        raise ValidationError({"slot": ["Slot not found."]})
+    if slot.status != "available":
+        raise Conflict("This slot is not available.")
+    now = timezone.localtime()
+    if (slot.slot_date, slot.start_time) < (now.date(), now.time()):
+        raise ValidationError({"slot": ["This slot is in the past."]})
+    if not doctors.doctor_is_bookable(slot.doctor_id):
+        raise Conflict("This doctor is not available.")
+
+
+def _release_slot(slot):
+    """Free a slot. If the doctor is on leave that day, block it instead."""
+    from apps.doctors import services as doctors
+
+    slot.status = "blocked" if doctors.is_on_leave(slot.doctor_id, slot.slot_date) else "available"
+    slot.save(update_fields=["status", "updated_at"])
+
+
+def _lock(appointment_id):
+    return Appointment.objects.select_for_update().get(pk=appointment_id)
+
+
+def _move(appointment, allowed_from, new_status):
+    if appointment.status not in allowed_from:
+        raise Conflict(f"An appointment that is {appointment.status} cannot do this.")
+    appointment.status = new_status
+
+
+def _release_slot_of(appointment):
+    if appointment.slot_id:
+        slot = AppointmentSlot.objects.select_for_update().get(pk=appointment.slot_id)
+        _release_slot(slot)
+
+
+# ---- booking ----
+
+@transaction.atomic
+def book_appointment(patient_id, slot_id, source, reason, user):
+    slot = AppointmentSlot.objects.select_for_update().filter(pk=slot_id).first()
+    _check_bookable(slot)
+    slot.status = "booked"
+    slot.save(update_fields=["status", "updated_at"])
+    try:
+        with transaction.atomic():
+            return Appointment.objects.create(
+                patient_id=patient_id, doctor_id=slot.doctor_id, slot=slot,
+                appointment_date=slot.slot_date, source=source, reason=reason, created_by=user)
+    except IntegrityError:  # the database is the last line of defence
+        raise Conflict("This slot is already booked.")
+
+
+@transaction.atomic
+def reschedule(appointment_id, new_slot_id):
+    appointment = _lock(appointment_id)
+    if appointment.status not in ("booked", "confirmed"):
+        raise Conflict(f"An appointment that is {appointment.status} cannot be rescheduled.")
+    if appointment.slot_id == new_slot_id:
+        raise ValidationError({"slot": ["Choose a different slot."]})
+
+    ids = sorted({appointment.slot_id, new_slot_id})  # fixed lock order avoids deadlocks
+    slots = {s.pk: s for s in AppointmentSlot.objects.select_for_update().filter(pk__in=ids).order_by("pk")}
+    new_slot = slots.get(new_slot_id)
+    _check_bookable(new_slot)
+
+    _release_slot(slots[appointment.slot_id])
+    new_slot.status = "booked"
+    new_slot.save(update_fields=["status", "updated_at"])
+    appointment.slot = new_slot
+    appointment.doctor_id = new_slot.doctor_id
+    appointment.appointment_date = new_slot.slot_date
+    appointment.save()
+    return appointment
+
+
+@transaction.atomic
+def create_walk_in(patient_id, doctor_id, reason, user):
+    from apps.doctors import services as doctors
+
+    today = timezone.localdate()
+    if not doctors.doctor_is_bookable(doctor_id):
+        raise ValidationError({"doctor": ["This doctor is not available."]})
+    if doctors.is_on_leave(doctor_id, today):
+        raise Conflict("This doctor is on leave today.")
+
+    for _ in range(5):  # retry if two walk-ins ask for the same token at once
+        try:
+            with transaction.atomic():
+                last = Appointment.objects.filter(
+                    doctor_id=doctor_id, appointment_date=today).aggregate(m=Max("token_number"))["m"] or 0
+                return Appointment.objects.create(
+                    patient_id=patient_id, doctor_id=doctor_id, appointment_date=today,
+                    source="walk_in", token_number=last + 1, reason=reason, status="checked_in",
+                    checked_in_at=timezone.now(), created_by=user)
+        except IntegrityError:
+            continue
+    raise Conflict("Could not issue a token. Try again.")
+
+
+# ---- status changes ----
+
+@transaction.atomic
+def confirm(appointment_id):
+    appointment = _lock(appointment_id)
+    _move(appointment, ["booked"], "confirmed")
+    appointment.save(update_fields=["status", "updated_at"])
+    return appointment
+
+
+@transaction.atomic
+def check_in(appointment_id):
+    appointment = _lock(appointment_id)
+    _move(appointment, ["booked", "confirmed"], "checked_in")
+    if appointment.appointment_date != timezone.localdate():
+        raise ValidationError({"detail": "Check-in is possible only on the appointment date."})
+    appointment.checked_in_at = timezone.now()
+    appointment.save(update_fields=["status", "checked_in_at", "updated_at"])
+    return appointment
+
+
+@transaction.atomic
+def start(appointment_id):
+    appointment = _lock(appointment_id)
+    _move(appointment, ["checked_in"], "in_consultation")
+    appointment.save(update_fields=["status", "updated_at"])
+    return appointment
+
+
+@transaction.atomic
+def complete(appointment_id):
+    appointment = _lock(appointment_id)
+    _move(appointment, ["in_consultation"], "completed")
+    appointment.save(update_fields=["status", "updated_at"])
+    return appointment
+
+
+@transaction.atomic
+def mark_no_show(appointment_id):
+    appointment = _lock(appointment_id)
+    _move(appointment, ["booked", "confirmed"], "no_show")
+    if appointment.appointment_date > timezone.localdate():
+        raise ValidationError({"detail": "Cannot mark no-show before the appointment date."})
+    appointment.save(update_fields=["status", "updated_at"])
+    _release_slot_of(appointment)
+    return appointment
+
+
+@transaction.atomic
+def cancel(appointment_id, reason=""):
+    appointment = _lock(appointment_id)
+    _move(appointment, ["booked", "confirmed"], "cancelled")
+    appointment.cancelled_reason = reason
+    appointment.save(update_fields=["status", "cancelled_reason", "updated_at"])
+    _release_slot_of(appointment)
+    return appointment

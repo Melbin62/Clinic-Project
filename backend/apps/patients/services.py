@@ -41,3 +41,8 @@ def update_patient(patient, **data):
         setattr(patient, key, value)
     patient.save()
     return patient
+
+def patient_is_active(patient_id):
+    from .models import Patient
+
+    return Patient.objects.filter(pk=patient_id, is_active=True).exists()
