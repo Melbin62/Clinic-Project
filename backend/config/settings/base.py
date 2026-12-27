@@ -183,3 +183,6 @@ AUTH_COOKIE_ACCESS = "access_token"
 AUTH_COOKIE_REFRESH = "refresh_token"
 AUTH_COOKIE_SAMESITE = "Lax"
 AUTH_COOKIE_SECURE = False  # True in prod.py
+
+
+MEDIA_ROOT = BASE_DIR / "private_media"

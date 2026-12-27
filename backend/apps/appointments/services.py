@@ -218,8 +218,12 @@ def start(appointment_id):
 
 @transaction.atomic
 def complete(appointment_id):
+    from apps.clinical import services as clinical
+
     appointment = _lock(appointment_id)
     _move(appointment, ["in_consultation"], "completed")
+    if not clinical.has_consultation(appointment.pk):
+        raise Conflict("Write the consultation notes before completing.")
     appointment.save(update_fields=["status", "updated_at"])
     return appointment
 
@@ -243,3 +247,10 @@ def cancel(appointment_id, reason=""):
     appointment.save(update_fields=["status", "cancelled_reason", "updated_at"])
     _release_slot_of(appointment)
     return appointment
+
+def get_visible(user, appointment_id):
+    from django.shortcuts import get_object_or_404
+
+    from .selectors import visible_appointments
+
+    return get_object_or_404(visible_appointments(user), pk=appointment_id)

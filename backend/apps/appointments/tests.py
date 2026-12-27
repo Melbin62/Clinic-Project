@@ -18,6 +18,7 @@ from .models import AppointmentSlot, Appointment
 from django.db import IntegrityError, transaction
 
 from apps.patients import services as patient_services
+from apps.clinical.models import Consultation
 
 
 User = get_user_model()
@@ -179,6 +180,7 @@ class AppointmentTests(APITestCase):
         self.assertEqual(self.client.post(f"{url}/check-in/").status_code, 409)
         self.client.force_authenticate(self.doctor.user)
         self.assertEqual(self.client.post(f"{url}/start/").data["status"], "in_consultation")
+        Consultation.objects.create(appointment=appointment, doctor=self.doctor, symptoms="Fever", diagnosis="Viral")
         self.assertEqual(self.client.post(f"{url}/complete/").data["status"], "completed")
 
     def test_doctor_sees_only_own_appointments(self):

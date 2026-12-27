@@ -6,6 +6,7 @@ __pycache__/
 db.sqlite3
 media/
 staticfiles/
+private_media/
 
 # Environment and secrets
 .env

@@ -20,6 +20,10 @@ ROLE_PERMISSIONS = {
         "doctors.view_doctorleave", "doctors.add_doctorleave", "doctors.delete_doctorleave",
         "appointments.add_appointmentslot", "appointments.change_appointmentslot",
         "appointments.view_appointment", "appointments.add_appointment", "appointments.change_appointment",
+        "clinical.view_vitals", "clinical.view_prescription", "clinical.view_document",
+        "clinical.add_document", "clinical.delete_document", "pharmacy.view_medicine",
+        "pharmacy.add_medicine", "pharmacy.change_medicine",
+        
     ],
     "doctor": [
         "patients.view_patient",
@@ -30,6 +34,8 @@ ROLE_PERMISSIONS = {
         "doctors.view_doctorleave", "doctors.add_doctorleave", "doctors.delete_doctorleave",
         "appointments.add_appointmentslot", "appointments.change_appointmentslot",
         "appointments.view_appointment", "appointments.start_consultation", "appointments.complete_appointment",
+        "clinical.view_vitals", "clinical.view_prescription", "clinical.view_document",
+        "clinical.add_document", "clinical.delete_document", "pharmacy.view_medicine",
     ],
     "receptionist": [
         "patients.view_patient", "patients.add_patient", "patients.change_patient",
@@ -41,9 +47,12 @@ ROLE_PERMISSIONS = {
         "patients.view_patient",
         "clinical.add_vitals", "clinical.change_vitals",
         "appointments.view_appointment",
+        "clinical.view_vitals",
     ],
     "pharmacy": [
         "pharmacy.dispense_prescription", "pharmacy.manage_stock",
+        "clinical.view_prescription", "pharmacy.view_medicine", "pharmacy.add_medicine",
+        "pharmacy.change_medicine",
     ],
     "billing": [
         "billing.record_payment", "billing.cancel_bill",
