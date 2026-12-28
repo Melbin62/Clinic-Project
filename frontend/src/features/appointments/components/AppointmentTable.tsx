@@ -4,6 +4,7 @@ import { errorText } from "@/lib/errors";
 import { hm, todayISO } from "@/lib/dates";
 import { useAction } from "../hooks";
 import { Action, Appointment } from "../types";
+import Link from "next/link";
 
 const BUTTONS: { action: Action; label: string; from: string[]; permission: string }[] = [
   { action: "confirm", label: "Confirm", from: ["booked"], permission: "appointments.confirm_appointment" },
@@ -50,6 +51,17 @@ export default function AppointmentTable({ rows }: { rows: Appointment[] }) {
                           onClick={() => run(a, b.action, b.label)}>{b.label}</button>
                       </PermissionGate>
                     ))}
+                  {["checked_in", "in_consultation"].includes(a.status) && (
+                    <PermissionGate permission="clinical.add_vitals">
+                      <Link className="underline" href={`/nurse/vitals/${a.id}`}>Vitals</Link>
+                    </PermissionGate>
+                  )}
+                  {["in_consultation", "completed"].includes(a.status) && (
+                    <PermissionGate permission="clinical.write_consultation">
+                      <Link className="underline" href={`/doctor/consultation/${a.id}`}>Open</Link>
+                    </PermissionGate>
+                  )}
+
                 </div>
               </td>
             </tr>

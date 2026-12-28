@@ -13,6 +13,8 @@ from .serializers import DepartmentSerializer, DoctorSerializer, LeaveSerializer
 from rest_framework.response import Response
 
 from . import services
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.views import APIView
 
 
 class DepartmentListCreateView(generics.ListCreateAPIView):
@@ -140,3 +142,11 @@ class LeaveDetailView(generics.DestroyAPIView):
     def perform_destroy(self, instance):
         log_action(self.request, "delete", "doctor_leave", instance.id)
         services.remove_leave(instance)
+        
+class MyDoctorProfileView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        doctor = generics.get_object_or_404(
+            Doctor.objects.select_related("user", "department"), user=request.user)
+        return Response(DoctorSerializer(doctor).data)

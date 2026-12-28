@@ -30,11 +30,17 @@ class VitalsSerializer(serializers.ModelSerializer):
 
 
 class ConsultationSerializer(serializers.ModelSerializer):
+    prescription = serializers.SerializerMethodField()
+
     class Meta:
         model = Consultation
         fields = ["id", "appointment", "doctor", "symptoms", "diagnosis", "advice",
-                  "follow_up_date", "created_at"]
+                  "follow_up_date", "created_at", "prescription"]
         read_only_fields = ["appointment", "doctor", "created_at"]
+
+    def get_prescription(self, obj):
+        prescription = getattr(obj, "prescription", None)
+        return prescription.id if prescription else None
 
 
 class ItemSerializer(serializers.ModelSerializer):
