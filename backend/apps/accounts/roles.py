@@ -23,6 +23,9 @@ ROLE_PERMISSIONS = {
         "clinical.view_vitals", "clinical.view_prescription", "clinical.view_document",
         "clinical.add_document", "clinical.delete_document", "pharmacy.view_medicine",
         "pharmacy.add_medicine", "pharmacy.change_medicine",
+        "pharmacy.view_medicinebatch", "pharmacy.add_medicinebatch", "pharmacy.view_stockmovement",
+        "pharmacy.view_supplier", "pharmacy.add_supplier", "pharmacy.change_supplier",
+        "pharmacy.view_purchase", "pharmacy.add_purchase",
         
     ],
     "doctor": [
@@ -53,6 +56,9 @@ ROLE_PERMISSIONS = {
         "pharmacy.dispense_prescription", "pharmacy.manage_stock",
         "clinical.view_prescription", "pharmacy.view_medicine", "pharmacy.add_medicine",
         "pharmacy.change_medicine",
+        "pharmacy.view_medicinebatch", "pharmacy.add_medicinebatch", "pharmacy.view_stockmovement",
+        "pharmacy.view_supplier", "pharmacy.add_supplier", "pharmacy.change_supplier",
+        "pharmacy.view_purchase", "pharmacy.add_purchase",
     ],
     "billing": [
         "billing.record_payment", "billing.cancel_bill",

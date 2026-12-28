@@ -68,3 +68,26 @@ def update_prescription(user, prescription_id, items=None, notes=None):
         prescription.items.all().delete()
         _add_items(prescription, items)
     return prescription
+
+def dispensing_queue(status=None):
+    statuses = [status] if status and status != "pending" else ["pending", "partially_dispensed"]
+    return (Prescription.objects.filter(status__in=statuses)
+            .select_related("consultation__appointment__patient", "consultation__doctor__user")
+            .prefetch_related("items__medicine").order_by("id"))
+
+
+def lock_for_dispensing(prescription_id):
+    """Call only inside a transaction."""
+    from django.shortcuts import get_object_or_404
+
+    return get_object_or_404(Prescription.objects.select_for_update(), pk=prescription_id)
+
+
+def record_dispensed(prescription, quantities):
+    """quantities: {item object: quantity}"""
+    for item, quantity in quantities.items():
+        item.quantity_dispensed += quantity
+        item.save(update_fields=["quantity_dispensed", "updated_at"])
+    done = all(i.quantity_dispensed >= i.quantity for i in prescription.items.all())
+    prescription.status = "dispensed" if done else "partially_dispensed"
+    prescription.save(update_fields=["status", "updated_at"])
