@@ -26,6 +26,7 @@ ROLE_PERMISSIONS = {
         "pharmacy.view_medicinebatch", "pharmacy.add_medicinebatch", "pharmacy.view_stockmovement",
         "pharmacy.view_supplier", "pharmacy.add_supplier", "pharmacy.change_supplier",
         "pharmacy.view_purchase", "pharmacy.add_purchase",
+        "billing.view_bill", "billing.add_bill", "billing.change_bill", "billing.view_payment",
         
     ],
     "doctor": [
@@ -45,6 +46,7 @@ ROLE_PERMISSIONS = {
         "appointments.confirm_appointment", "appointments.checkin_appointment",
         "appointments.mark_no_show",
         "appointments.view_appointment", "appointments.add_appointment", "appointments.change_appointment",
+        "billing.view_bill",
     ],
     "nurse": [
         "patients.view_patient",
@@ -64,6 +66,7 @@ ROLE_PERMISSIONS = {
         "billing.record_payment", "billing.cancel_bill",
         "patients.view_patient",
         "appointments.view_appointment",
+        "billing.view_bill", "billing.add_bill", "billing.change_bill", "billing.view_payment",
     ],
     "patient": [],  # patients get object-level access only ("own" records)
 }
