@@ -6,6 +6,7 @@ const MENU = [
   { label: "Departments", href: "/admin/departments" },
   { label: "Doctors", href: "/admin/doctors" },
   { label: "Roles", href: "/admin/roles" },
+  { label: "Payments and refunds", href: "/admin/billing" },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
