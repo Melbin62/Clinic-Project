@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { AxiosError } from "axios";
 import { login } from "@/lib/auth";
 import { ROLE_HOME } from "@/lib/permissions";
+import Link from "next/link";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -23,8 +24,8 @@ export default function LoginPage() {
       const status = (err as AxiosError).response?.status;
       setError(
         status === 429 ? "Too many attempts. Try again in a minute."
-        : status === 401 ? "Wrong email or password."
-        : "Cannot reach the server."
+          : status === 401 ? "Wrong email or password."
+            : "Cannot reach the server."
       );
     } finally {
       setLoading(false);
@@ -43,6 +44,10 @@ export default function LoginPage() {
         <button className="w-full rounded bg-blue-600 p-2 text-white disabled:opacity-50" disabled={loading}>
           {loading ? "Signing in..." : "Sign in"}
         </button>
+        <div className="flex justify-between text-sm">
+          <Link className="underline" href="/register">Create account</Link>
+          <Link className="underline" href="/reset-password">Forgot password?</Link>
+        </div>
       </form>
     </div>
   );

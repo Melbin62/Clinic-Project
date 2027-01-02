@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { usePatients } from "@/features/patients/hooks";
 import { errorText } from "@/lib/errors";
+import LinkAccount from "@/features/portal/LinkAccount";
 
 export default function PatientsPage() {
   const [text, setText] = useState("");
@@ -29,6 +30,7 @@ export default function PatientsPage() {
             <thead><tr className="border-b">
               <th className="p-2">ID</th><th className="p-2">Name</th><th className="p-2">Age</th>
               <th className="p-2">Gender</th><th className="p-2">Phone</th><th className="p-2">City</th>
+              <th className="p-2"></th>
             </tr></thead>
             <tbody>
               {patients.data.results.map((p) => (
@@ -39,9 +41,11 @@ export default function PatientsPage() {
                   <td className="p-2 capitalize">{p.gender}</td>
                   <td className="p-2">{p.phone}</td>
                   <td className="p-2">{p.city}</td>
+                  <td className="p-2"><LinkAccount patientId={p.id} /></td>
+
                 </tr>
               ))}
-              {patients.data.results.length === 0 && <tr><td className="p-2 opacity-70" colSpan={6}>No patients found.</td></tr>}
+              {patients.data.results.length === 0 && <tr><td className="p-2 opacity-70" colSpan={7}>No patients found.</td></tr>}
             </tbody>
           </table>
           <div className="flex items-center gap-3">

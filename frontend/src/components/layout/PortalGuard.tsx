@@ -30,11 +30,11 @@ export default function PortalGuard({ children, menu = [] }: { children: React.R
   }
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen flex-col md:flex-row">
       {menu.length > 0 && (
-        <nav className="w-56 shrink-0 border-r p-4">
+        <nav className="w-full shrink-0 border-b p-4 md:w-56 md:border-b-0 md:border-r">
           <p className="mb-4 font-semibold capitalize">{role} portal</p>
-          <ul className="space-y-1">
+          <ul className="flex flex-wrap gap-1 md:block md:space-y-1">
             {menu.map((item) => (
               <li key={item.href}>
                 <Link
