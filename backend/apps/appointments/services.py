@@ -254,3 +254,12 @@ def get_visible(user, appointment_id):
     from .selectors import visible_appointments
 
     return get_object_or_404(visible_appointments(user), pk=appointment_id)
+
+@transaction.atomic
+def book_online(patient_id, slot_id, reason, user):
+    upcoming = Appointment.objects.filter(
+        patient_id=patient_id, appointment_date__gte=timezone.localdate(),
+        status__in=["booked", "confirmed"]).count()
+    if upcoming >= 3:
+        raise Conflict("You already have 3 upcoming appointments.")
+    return book_appointment(patient_id, slot_id, "online", reason, user)

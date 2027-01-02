@@ -44,6 +44,13 @@ class DoctorSerializer(serializers.ModelSerializer):
         user_data = validated_data.pop("user", None)
         validated_data.pop("password", None)
         return services.update_doctor(instance, user_data, **validated_data)
+    def to_representation(self, obj):
+        data = super().to_representation(obj)
+        request = self.context.get("request")
+        if request and request.user.groups.filter(name="patient").exists():
+            data.pop("email")
+            data.pop("phone")
+        return data
     
 class ScheduleSerializer(serializers.ModelSerializer):
     class Meta:
@@ -89,3 +96,4 @@ class LeaveSerializer(serializers.ModelSerializer):
         if attrs["end_date"] < attrs["start_date"]:
             raise serializers.ValidationError({"end_date": ["End date cannot be before start date."]})
         return attrs
+    

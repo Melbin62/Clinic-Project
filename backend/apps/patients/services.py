@@ -46,3 +46,43 @@ def patient_is_active(patient_id):
     from .models import Patient
 
     return Patient.objects.filter(pk=patient_id, is_active=True).exists()
+
+def patient_for_user(user):
+    from .models import Patient
+
+    return Patient.objects.filter(user=user, is_active=True).first()
+
+
+@transaction.atomic
+def register_patient(password, **data):
+    from django.db.models import Q
+
+    from apps.accounts import services as accounts
+
+    from .models import Patient
+
+    user = accounts.create_patient_user(
+        data["email"], data["phone"], f"{data['first_name']} {data['last_name']}", password)
+    exists = Patient.objects.filter(
+        Q(first_name__iexact=data["first_name"]) | Q(date_of_birth=data["date_of_birth"]),
+        phone=data["phone"], is_active=True).exists()
+    if not exists:
+        create_patient(user=user, **data)
+
+
+@transaction.atomic
+def link_account(patient_id, email):
+    from rest_framework.exceptions import ValidationError
+
+    from apps.accounts import services as accounts
+
+    from .models import Patient
+
+    patient = Patient.objects.select_for_update().get(pk=patient_id)
+    user = accounts.find_patient_user(email)
+    if patient.user_id:
+        raise ValidationError({"detail": "This patient already has an account."})
+    if not user or patient_for_user(user):
+        raise ValidationError({"email": ["No unlinked patient account has this email."]})
+    patient.user = user
+    patient.save(update_fields=["user", "updated_at"])

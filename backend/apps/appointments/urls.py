@@ -4,6 +4,9 @@ from .views import (AppointmentDetailView, AppointmentListCreateView, CancelView
                     CompleteView, ConfirmView, NoShowView, QueueView, RescheduleView,
                     SlotBlockView, SlotGenerateView, SlotListView, StartView, WalkInView)
 
+from . import me_views as me
+
+
 urlpatterns = [
     path("slots/", SlotListView.as_view()),
     path("slots/generate/", SlotGenerateView.as_view()),
@@ -19,4 +22,8 @@ urlpatterns = [
     path("appointments/<int:pk>/start/", StartView.as_view()),
     path("appointments/<int:pk>/complete/", CompleteView.as_view()),
     path("appointments/<int:pk>/no-show/", NoShowView.as_view()),
+    
+    path("me/appointments/", me.MyAppointmentsView.as_view()),
+    path("me/appointments/<int:pk>/cancel/", me.MyCancelView.as_view()),
+    path("me/appointments/<int:pk>/reschedule/", me.MyRescheduleView.as_view()),
 ]

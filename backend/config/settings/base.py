@@ -67,11 +67,15 @@ REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": ("core.authentication.CookieJWTAuthentication",),
     "DEFAULT_PERMISSION_CLASSES": ("core.permissions.DjangoPermissionRequired",),
     
-    "DEFAULT_THROTTLE_RATES": {"login": "5/min"},
+    "DEFAULT_THROTTLE_RATES": {"login": "5/min", "register": "5/hour", "reset": "5/hour"},
+    
     
     "DEFAULT_PAGINATION_CLASS": "core.pagination.StandardPagination",
     "EXCEPTION_HANDLER": "core.exceptions.custom_exception_handler",
 }
+
+DEFAULT_FROM_EMAIL = "no-reply@clinic.local"
+FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:3000")
 
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),

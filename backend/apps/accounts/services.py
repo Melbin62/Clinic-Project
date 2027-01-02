@@ -64,3 +64,10 @@ def get_setting(key, default=None):
 
     row = ClinicSetting.objects.filter(key=key).first()
     return row.value if row else default
+
+def create_patient_user(email, phone, full_name, password):
+    return create_staff(email, phone, full_name, password, "patient")
+
+
+def find_patient_user(email):
+    return User.objects.filter(email__iexact=email, groups__name="patient", is_active=True).first()
